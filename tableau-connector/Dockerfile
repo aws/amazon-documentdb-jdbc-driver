@@ -4,7 +4,9 @@ WORKDIR /tableau-connector
 ADD ./src .
 WORKDIR /tableau-sdk
 RUN git clone https://github.com/tableau/connector-plugin-sdk.git &&\
-    cd ./connector-plugin-sdk/connector-packager &&\
+    cd ./connector-plugin-sdk &&\
+    git checkout tags/tdvt-2.13.7 &&\
+    cd connector-packager &&\
     python3 -m venv .venv &&\
     source ./.venv/bin/activate &&\
     python3 setup.py install &&\
