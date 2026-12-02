@@ -9,6 +9,6 @@ RUN git clone https://github.com/tableau/connector-plugin-sdk.git &&\
     cd connector-packager &&\
     python3 -m venv .venv &&\
     source ./.venv/bin/activate &&\
-    python3 setup.py install &&\
+    pip install . &&\
     python3 -m connector_packager.package /tableau-connector
 ENTRYPOINT ["bash"]
