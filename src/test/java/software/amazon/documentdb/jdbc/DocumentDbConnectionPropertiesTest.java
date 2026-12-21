@@ -474,6 +474,41 @@ public class DocumentDbConnectionPropertiesTest {
         Assertions.assertEquals(properties.buildSshConnectionString(), parsedProperties.buildSshConnectionString());
     }
 
+    /**
+     * Tests that TLS settings can still be built when the operating system key store is unavailable.
+     */
+    @Test
+    @DisplayName("Tests that TLS settings can be built when the system key store is unavailable.")
+    @SuppressFBWarnings(value = "HARD_CODE_PASSWORD", justification = "Hardcoded for test purposes only.")
+    public void testTlsSettingsWhenSystemKeyStoreUnavailable() {
+        final String originalOsName = System.getProperty("os.name");
+        try {
+            // Simulate a macOS JVM where the KeychainStore keystore type is not available.
+            System.setProperty("os.name", "Mac OS X");
+
+            final DocumentDbConnectionProperties properties = new DocumentDbConnectionProperties();
+            properties.setUser("USER");
+            properties.setPassword("PASSWORD");
+            properties.setDatabase("DATABASE");
+            properties.setApplicationName("APPNAME");
+            properties.setHostname("HOSTNAME");
+            properties.setReplicaSet("rs0");
+            properties.setTlsEnabled("true");
+            properties.setTlsCAFilePath("src/main/resources/global-bundle.pem");
+
+            final MongoClientSettings settings = Assertions.assertDoesNotThrow(
+                    (ThrowingSupplier<MongoClientSettings>) properties::buildMongoClientSettings);
+            Assertions.assertTrue(settings.getSslSettings().isEnabled());
+            Assertions.assertNotNull(settings.getSslSettings().getContext());
+        } finally {
+            if (originalOsName == null) {
+                System.clearProperty("os.name");
+            } else {
+                System.setProperty("os.name", originalOsName);
+            }
+        }
+    }
+
     static @NonNull String buildInternalSshTunnelConnectionString(
             final @NonNull DocumentDbTestEnvironment environment) throws SQLException {
         final DocumentDbConnectionProperties properties = DocumentDbConnectionTest

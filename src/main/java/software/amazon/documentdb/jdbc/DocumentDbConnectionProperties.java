@@ -1399,8 +1399,14 @@ public class DocumentDbConnectionProperties extends Properties {
         final List<Certificate> caCertificates = new ArrayList<>();
         // Append embedded CA root certificate(s), and optionally including the tlsCAFile option, if provided.
         appendEmbeddedAndOptionalCaCertificates(caCertificates);
-        // Add the system and JDK trusted certificates.
-        caCertificates.addAll(CertificateUtils.getSystemTrustedCertificates());
+        // Add the system and JDK trusted certificates. The operating system key store may not be
+        // available on every JDK (for example, KeychainStore is missing on some macOS JDKs), so a
+        // failure to load it should not prevent the connection from using the other trusted certificates.
+        try {
+            caCertificates.addAll(CertificateUtils.getSystemTrustedCertificates());
+        } catch (final RuntimeException e) {
+            LOGGER.warn("Unable to load the system trusted certificates: {}", e.getMessage());
+        }
         caCertificates.addAll(CertificateUtils.getJdkTrustedCertificates());
         // Create the SSL context and apply to the builder.
         final SSLContext sslContext = SSLFactory.builder()
